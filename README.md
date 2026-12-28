@@ -1,6 +1,6 @@
 # outbench
 
-> **Status: an early idea. There is no code here yet**, only this description. Everything below may change.
+> **Status: an early idea. There is no service code yet**, only this description, the project's rules and a placeholder crate. Everything below may change.
 
 Outbench will be a small service that runs on a development machine and does work for a coding agent, or a workflow step, that lives somewhere else.
 
@@ -58,6 +58,13 @@ For a prototype to settle:
 - macOS: how should the one-time screen capture consent be handled, and work started over SSH into the GUI session?
 
 Before it grows, one cheaper alternative should be tried: a single long CI job that holds the tool servers.
+
+## Contributing
+
+- [AGENTS.md](AGENTS.md): the rules for everyone who changes this repo, human or agent.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
+- [Architecture decision records](docs/adr/README.md): what was decided and why.
 
 ## Licence
 
