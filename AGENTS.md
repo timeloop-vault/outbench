@@ -5,8 +5,9 @@ you start.
 
 ## What this repo is
 
-Outbench will be a small service that runs on a development machine and does work for a coding
-agent, or a workflow step, that lives somewhere else. The repo is early: there is no service code
+Outbench will be a small service that runs on a development machine and offers named actions, set
+up by the machine's operator, to a caller somewhere else: a coding agent over MCP, or a workflow
+step over HTTP. No action accepts a shell command. The repo is early: there is no service code
 yet, only a placeholder binary crate, the project setup and these rules.
 
 - What it is: [README.md](README.md). Decisions: [docs/adr/README.md](docs/adr/README.md).
@@ -94,17 +95,23 @@ the single item and a comment saying why it is safe. See
 These are requirements, not things already built. They come from "The contract" in
 [README.md](README.md). No change may weaken one without an accepted ADR.
 
-The three most important:
+The six most important:
 
 1. Job code can never read the service's credential or its forge key. Both are kept from the
    account that runs jobs.
 2. A job's whole process tree is ended when the job ends, whatever the reason (a job object on
    Windows, a process group or cgroup elsewhere).
 3. Every job gets a fresh checkout. Caches are kept outside it.
+4. Nothing a job leaves behind reaches the next job. This includes caches: a job cannot change what
+   a later job reads from one.
+5. A job reaches only the network addresses it is allowed to reach.
+6. A job cannot control the service, another account's files or other windows on the desktop.
 
 The others:
 
-- Start, ask, cancel and result over HTTP, on a named commit.
+- Named actions over MCP and HTTP, set up by the machine's operator. No action accepts a shell
+  command.
+- Start, ask, cancel and result over MCP and HTTP, on a named commit.
 - One job at a time. The desktop, the GPU and ports are exclusive resources.
 - A lease: asking renews it, and the job ends when the caller goes away.
 - A time limit per step and for the whole job.

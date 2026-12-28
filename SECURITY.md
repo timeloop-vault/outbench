@@ -30,7 +30,10 @@ These are requirements for the service, not a description of what is built.
 
 - Job code must not be able to read the service's credential or its forge key.
 - No process may outlive its job.
-- One job must not affect a later job through its checkout.
+- One job must not affect a later job, through its checkout, a cache or anything else it leaves
+  behind.
+- A job must not reach a network address it is not allowed to reach.
+- A job must not control the service, another account's files or other windows on the desktop.
 - The caller-facing API and its channel must be protected.
 - Secrets must not appear in logs, results or the repo.
 
