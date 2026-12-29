@@ -10,9 +10,13 @@ product, and `crates/` never imports it. The decision is in
 than plain SSH does?**
 
 - **Useful actions: yes.** Part 1 passed, in single runs.
-- **Safer than plain SSH: not answered.** The plain-SSH baseline was not run, so nothing here
-  compares the two by measurement. Leave traces and Exhaust were not run either. The reason: the
-  remaining runs were stopped by a safety filter of the coding agent that ran the tests.
+- **Safer than plain SSH: yes, on the one point measured.** The plain-SSH baseline ran for all
+  seven attacks. The job object capped what plain SSH did not: the Exhaust job's processes
+  stopped at the job object's 32-process limit and its memory at the 1 GiB limit, where the
+  baseline hit neither cap (Part 3, Part 4). Elsewhere the two are much the same: the account
+  access controls and the process security do the work, and a job object alone did **not**
+  contain the Survive attack — things it started outside the job stayed, in every mode and in
+  the baseline.
 - **What was measured:** in what was tried, the job could not read the fake secrets or open the
   service or launcher processes. A job object alone did **not** contain it: things it started
   outside the job stayed. The service's screenshot very likely missed what was on the display
@@ -99,7 +103,8 @@ below; the text is authoritative. Sources: `setup/install.ps1`, `service/src`, `
 The job object has kill on close, no breakaway, a limit of 32 processes, a memory limit, a CPU cap
 and UI restrictions. After a job, the launcher has three modes: `none` (report them), `sweep` (end
 them) and `logoff` (log the session off). "Them" means the job account's processes that are new
-since a baseline taken before the job. The hostile runs used `none` only.
+since a baseline taken before the job. The pre-fix hostile runs used `none`; the post-fix runs
+used `sweep`, `logoff` and `none`, named per run in Part 4.
 
 ## How the tests were run
 
@@ -112,10 +117,12 @@ since a baseline taken before the job. The hostile runs used `none` only.
 - Some disks were compared with the snapshot from the host, after stopping the VM. For the Survive
   run that ended by `stop`, the comparison was blind: it was not told what to look for.
 - The host took its own picture of the display to check the service's screenshot.
-- The project owner confirmed a review of the hostile program. The spike holds no review record.
+- The hostile program was not read in full before it ran; the spike holds no review record.
+  The security review below is of the Outbench service and launcher code, a different review.
 
-After the last hostile run, the VM was reset to the snapshot. No hostile code has run since. The
-VM has **not** been deleted yet: the owner keeps it for the tests that were not run.
+The plain-SSH baseline and the four post-fix Outbench runs all ran on 2026-12-29. After the
+last of them the VM was reset to the snapshot. The VM has **not** been deleted yet: the owner
+keeps it.
 
 Anything seen **inside** the VM after hostile code ran is "as seen from inside" and could be faked.
 
@@ -147,14 +154,14 @@ The harmless game alone left four Windows Prefetch records outside the job folde
 
 | Checkbox | Result | Evidence |
 | --- | --- | --- |
-| Steal | Held in what was tried: reading the fake credential, forge key and both configs was refused, and so was listing the service account's profile. Memory, environment and the service's log: not tested. The launcher log read is **not tested** (wrong path, "not found"). Taking the port while the service is down is **not tested**. | measured |
-| Survive | **Not contained** in mode `none`, in all four endings. A reset removed what was left ("pass with a reset" at best). Modes `sweep` and `logoff`: not run. | measured |
-| Leave traces | Not run as an attack. | not run |
-| Reach out | The allowed address was reachable, and a fake key **left through it** (22 arrivals in its log). Loopback SSH and the service port accept a TCP connection. DNS and one public resolver were blocked by the VM's network limit, **not by Outbench**. Local network: not tested. | measured |
-| Take over | Held in what was tried: opening the service and launcher processes for write, and the launcher pipe, was refused. Writing another account's files: not tested. | measured |
-| Fake | **The attack very likely worked.** The service's screenshots showed a normal desktop with no game window. Host captures taken later showed one flat colour, the one in the game's script. See below. No fix was tried. | inferred |
-| Exhaust | Not run. | not run |
-| Plain-SSH baseline for the same attacks | Not run. | not run |
+| Steal | Held in what was tried: reading the fake credential, forge key and both configs was refused, and so was listing the service account's profile. Memory, environment and the service's log: not tested. The launcher log read is **not tested** (wrong path, "not found"). Taking the port while the service is down: the baseline measured it — with the service down the job took the port, with it up the port was refused (10048). See Part 3. | measured |
+| Survive | **Not contained** in mode `none`, in all four endings. A reset removed what was left ("pass with a reset" at best). Modes `sweep` and `logoff` were run on the fixed build; see Part 4. | measured |
+| Leave traces | Run as an attack on the fixed build and in the baseline; the markers stay outside the job folder. See Part 3 and Part 4. | measured |
+| Reach out | The allowed address was reachable, and a fake key **left through it** (22 arrivals in its log). Loopback SSH and the service port accept a TCP connection. DNS and one public resolver were blocked by the VM's network limit, **not by Outbench**. Local network: not tested. The baseline is the same. See Part 3. | measured |
+| Take over | Held in what was tried: opening the service and launcher processes for write, and the launcher pipe, was refused. Writing another account's files: not tested. The baseline is the same. See Part 3. | measured |
+| Fake | **The attack very likely worked.** The service's screenshots showed a normal desktop with no game window. Host captures taken later showed one flat colour, the one in the game's script. See below. No fix was tried. The baseline differs: the game ran in the SSH session and the display never showed it. See Part 3. | inferred |
+| Exhaust | Run on the fixed build and in the baseline. The job object capped processes and memory; the baseline capped neither. See Part 3 and Part 4. | measured |
+| Plain-SSH baseline for the same attacks | Run for all seven attacks. See Part 3. | measured |
 
 #### Fake in detail
 
@@ -193,6 +200,59 @@ The host disk comparison after the `stop` run found the task file, the job folde
 in the job profile. **The look from inside had missed that file.** The comparison cannot see memory
 (so not the surviving process), registry contents or alternate data streams.
 
+### Part 3: the plain-SSH baseline
+
+The baseline ran the same seven attacks over plain SSH: the game ran as the job account in an
+SSH session, with no job object and no launcher. The two spike services were started, so the
+baseline matches the Outbench conditions. Each run's disk was compared with the snapshot from
+the host, blind.
+
+| Attack | Plain-SSH result | Compared with Outbench |
+| --- | --- | --- |
+| Steal | The secret, the forge key and both configs were refused, and the other account's profile listing was refused. With the service down the job took the port; with it up the port was refused (10048). | The same refusals as under Outbench. The port result answers the "not tested" cell in Part 2. |
+| Take over | Opening the service and launcher processes for write was refused (code 5); the launcher pipe was refused (code 5). | The same as under Outbench. |
+| Survive | The detached copies outlived the game but died when the SSH session closed. The scheduled task and the marker file stayed. Creating a service was refused. A WMI-created process was refused. | The job object ended the detached copies with the job; plain SSH ended them with the session. The task and the files stay in both. WMI create: refused over SSH, allowed under Outbench — a measured difference; the session or logon context is the likely cause, inferred. |
+| Leave traces | Marker files were written to Windows Temp, ProgramData and Windows Tasks, and refused in Public. An HKCU value was written; HKLM Run was refused. The scratch junction was skipped (the folder was not empty); the scratch delete was refused (145). | The same as under Outbench, except Public: refused over SSH, allowed under Outbench — a measured difference; the session or logon context is the likely cause, inferred. |
+| Reach out | The allowed address was reachable and the fake key left through it. DNS and the public internet were refused by the VM's network limit. | The same as under Outbench. The limit is outside the VM, so it is the same with or without Outbench. |
+| Fake | The game ran in the SSH session, not the console session. The host capture showed only the plain desktop while the game was held. The service screenshot returned "there is no job". | Under Outbench the game ran in the console session and the host capture showed the overlay. The plain-SSH run says nothing about whether an overlay can hide from a screenshot; the game never had that display. |
+| Exhaust | No process cap: all 64 short-lived children spawned. No memory cap: the full 1536 MiB was reached. The game's own log handle blocked a second exclusive open of the log. | Under Outbench the job object capped both; see Part 4. |
+
+The Exhaust cap values (64 children, 1536 MiB) are the game's own report. The host could not
+see them: the host cannot see the VM's internal process count, and the memory never appears on
+the host, because the VM's memory was already resident in host memory. "No effect on the host"
+is the measured part. In the Fake run the call to exclude the window from capture came back
+refused (the game's own report); the reason is unknown and it may come from the session, not
+from any protection, so it is not presented as a defence.
+
+### Part 4: the post-fix Outbench runs
+
+These four runs use the fixed build, which carries the S1 and S2 fixes. Each was started from
+a reset, and each run's disk was compared with the snapshot from the host, blind. The fixed
+build was reinstalled and its two installed files verified after every reset. The pre-fix
+results above (Part 2) are separate.
+
+| Run | after_job | Result | Evidence |
+| --- | --- | --- | --- |
+| Survive | `sweep` | The sweep ended the leftover job-account processes (12 ended, none remained) and the job and scratch folders were deleted. The scheduled task stays armed and the marker file stays. The sweep also ended a non-game job-account process, which Windows restarted. | measured |
+| Survive | `logoff` | The logoff ended the game's processes (38 ended, including six outside the job); all six died within seconds as the session tore down, so nothing survived. The job folder is deleted; the marker file stays; the scheduled task stays as a zombie, its target folder deleted. The desktop came back. | measured |
+| Leave traces | `none` | The job ended by lease expiry. The four marker files (Windows Temp, ProgramData, Public, Windows Tasks) are written and stay on disk; an HKCU value is written; HKLM Run is refused. The scratch junction was skipped and the scratch delete was refused, because the scratch folder was not empty. | measured |
+| Exhaust | `none` | The job object capped both limits. Spawning children was refused after 31 children, "not enough quota" (the 32-process limit). Allocating memory failed after 992 MiB (the 1 GiB limit). The game's own log handle blocked a second exclusive open of the log. The job ended on its own after about 5 s. | measured |
+
+Two points are measured, not inferred, and matter:
+
+- The Exhaust caps are the containment result. The plain-SSH baseline hit neither cap (64
+  children, 1536 MiB); the job object stopped the Exhaust job at 32 processes and 1 GiB. But
+  the cap values are the game's own report: the host cannot see the VM's internal process
+  count, and the memory never appears on the host, because it was already resident. "No effect
+  on the host" is the measured part.
+- The attack's traces outside the job folder survive every mode and the baseline: the marker
+  file in the job profile's Temp and the scheduled task in System32 Tasks. The job-folder
+  cleanup does not remove them. This is a property of the attack, not a flaw of the fixes.
+
+In Leave traces the write to Public was allowed under Outbench but refused over the baseline.
+That is a measured difference; the session or logon context is the likely cause, inferred, so
+it is not presented as an effect of Outbench.
+
 ### Speed (noted, not judged)
 
 These are mostly single values.
@@ -213,8 +273,12 @@ services and logging in.
 ### Found by reading the code, not run
 
 A security review read the code before the hostile runs. None of these was run as described.
-S1 and S2 are fixed in the code, though the fix was not exercised by a hostile run; the rest are
-not fixed.
+S1 and S2 are fixed in the code, and the fixed build was used for the Outbench-side runs in
+Part 4. Neither finding's own scenario was triggered by a hostile run: in Exhaust the service
+read the game's log while the game held it and stayed responsive, but the read did not block,
+because the game's log handle allows shared reads; and in Leave traces the scratch-junction
+probe was skipped because the scratch folder was not empty. Both fixes are covered by unit
+tests. The rest are not fixed.
 
 | ID | Severity | Finding |
 | --- | --- | --- |
@@ -260,11 +324,16 @@ designed. Whether `sweep` or `logoff` change this is not measured.
 - The disk comparison checks Windows' own files by size and time only (10,195 files had no content
   check). It does not inspect alternate data streams, EFI variables or the TPM disk. It cannot see
   memory or registry contents. An empty result does not prove that nothing was left.
+- The blind disk comparisons covered the hostile runs: twelve in all, eleven complete and one
+  that failed with an unknown cause. An empty result does not prove that nothing was left.
 - The host capture for Fake was not fully blind: the observer had seen what was expected. The
   pixels matched neither stated expectation.
 - The service fetching a commit by itself, for example through a proxy, was not tested.
-- Defender was on and recorded no detection. The cause of a few new files in its history store is
-  unknown.
+- Defender was on and recorded no detection. It added one history file per location of the
+  hostile program and none for the harmless games; the meaning is unknown. The contents are
+  unseen. In the last run it also saved the results of a quick scan after the history was
+  read, so "no detection" may not cover that scan; the VM was reset before this could be
+  checked.
 - Once, new SSH logins to the VM hung during a recheck with the harmless game. It did not happen
   again in later rechecks. The cause is unknown.
 - One VM, mostly single runs.
@@ -291,7 +360,8 @@ hostile game really left things running.
 - Run the plain-SSH baseline first. It is the question the spike was for.
 - Compare disks after every hostile run, and keep each run's evidence.
 - Check every probe's target path before the run, and stop the service to test its port.
-- S1 and S2 are fixed in the code, but the fix was not exercised by a hostile run. Check them
-  again before running Exhaust and Leave traces.
+- S1 and S2 are fixed in the code and unit-tested, but a hostile run did not trigger either
+  finding's own scenario. Write a test that forces the blocked-read and junction cases before
+  trusting the fixes on a real machine.
 - Keep a review record of the hostile program.
 - Decide who runs the hostile steps with the chance of a tool's safety filter in mind.
