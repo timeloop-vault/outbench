@@ -277,8 +277,11 @@ S1 and S2 are fixed in the code, and the fixed build was used for the Outbench-s
 Part 4. Neither finding's own scenario was triggered by a hostile run: in Exhaust the service
 read the game's log while the game held it and stayed responsive, but the read did not block,
 because the game's log handle allows shared reads; and in Leave traces the scratch-junction
-probe was skipped because the scratch folder was not empty. Both fixes are covered by unit
-tests. The rest are not fixed.
+probe was skipped because the scratch folder was not empty. Both fixes have unit tests, but
+neither test forces the real case: a regular-file read on Linux never blocks, so the S1 test
+cannot force a blocked read, and the S2 test covers a Unix symlink, not a Windows junction.
+S2's code change is comment-only; its Windows behaviour relies on std's documented
+reparse-point semantics. The rest are not fixed.
 
 | ID | Severity | Finding |
 | --- | --- | --- |
@@ -315,7 +318,9 @@ itself it would not end processes or remove tasks of an earlier account (inferre
 Not to run, but strongly recommended. As built, in mode `none`, the service did not remove what
 survived; a reset was the only removal tried (measured). Without a reset, untrusted code on a
 machine that keeps its state carries a higher risk (inferred). A fast reset between jobs was not
-designed. Whether `sweep` or `logoff` change this is not measured.
+designed. Modes `sweep` and `logoff` end the surviving processes and remove the job and scratch
+folders, but the marker file and the scheduled task stay in both; a reset is still the only
+removal of those (Part 4, measured).
 
 ## Limits
 
@@ -360,8 +365,8 @@ hostile game really left things running.
 - Run the plain-SSH baseline first. It is the question the spike was for.
 - Compare disks after every hostile run, and keep each run's evidence.
 - Check every probe's target path before the run, and stop the service to test its port.
-- S1 and S2 are fixed in the code and unit-tested, but a hostile run did not trigger either
-  finding's own scenario. Write a test that forces the blocked-read and junction cases before
-  trusting the fixes on a real machine.
+- S1 and S2 are fixed in the code, and both have unit tests, but a hostile run did not trigger
+  either finding's own scenario and neither test forces the real case. Write a test that forces
+  the blocked-read and junction cases before trusting the fixes on a real machine.
 - Keep a review record of the hostile program.
 - Decide who runs the hostile steps with the chance of a tool's safety filter in mind.
