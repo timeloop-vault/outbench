@@ -25,8 +25,11 @@ What the spike found, mostly in single runs:
 - The service's screenshots showed a normal desktop, and host captures taken seconds later showed
   one flat colour, the colour in the game's script (measured). That the screenshot missed an already
   covered display is very likely (inferred). No pair of pictures from the same instant exists.
-- The plain-SSH baseline, Leave traces, Exhaust and Survive with the other after-job modes were not
-  run. **The comparison with plain SSH is not answered.**
+- The plain-SSH baseline then ran for all seven attacks, and four further runs under Outbench on
+  the fixed build (Survive with `sweep` and `logoff`, Leave traces, Exhaust) (measured). **The
+  comparison with plain SSH is answered on one point:** the job object capped the Exhaust job's
+  processes and memory where the baseline capped neither; elsewhere the two are much the same.
+  See the spike README, Parts 3 and 4.
 
 ## Decision
 
@@ -49,7 +52,9 @@ What the spike found, mostly in single runs:
 - We treat an allowed network address as a way out for data. Limits on other machines' addresses
   belong outside the machine that runs jobs.
 - A screenshot is evidence, not proof. No check may rest on it alone.
-- A new account per job, `sweep` and `logoff` stay options. Each needs measuring first.
+- A new account per job stays an option, untried. `sweep` and `logoff` are now measured (Part 4
+  of the spike README): they end the job's processes and remove the job and scratch folders, but
+  the marker file and the scheduled task stay, so a reset is still the only removal of those.
 
 This ADR does not relax [the contract](../../README.md), and exempts no job as "trusted". A later
 ADR may do either. Without a reset, the contract's promise that nothing left behind reaches the
@@ -63,23 +68,27 @@ remove what survived, and a reset was the only removal tried.
 
 The weak points:
 
-- The case rests on mode `none`. `sweep` or `logoff` might end some survivors, with limits:
+- The case no longer rests on mode `none` alone: `sweep` and `logoff` are measured (Part 4).
+  They end the job's processes and remove the job and scratch folders, with limits:
   - `logoff` ends one session only, and reports the list from before the logoff without listing
     again (finding L2).
   - After `logoff`, the next start needs the job account logged on again. The launcher refuses with
     "no session at the console" or "nobody is logged on", and the setup scripts do not arrange it.
   - Neither mode sees survivors of earlier jobs. The launcher counts them into the next baseline, so
     it neither reports nor sweeps them.
-- By design both only end processes, so we expect the scheduled task to stay (inferred). The job
-  folder that could not be deleted was not tested with them; the surviving process is its likely
-  cause.
-- Leave traces was not run, so the reset is argued from Survive alone.
+- Both only end processes, so the scheduled task and the marker file stay (measured). The job
+  folder is removed with them (measured).
+- Leave traces was run in the baseline and under Outbench: its markers stay outside the job
+  folder in every mode (measured), so the reset remains the only removal of them.
 - A reset was only done by hand, from a snapshot. A fast reset between jobs is not designed, and
   nothing shows that it is practical.
-- Nothing shows that the result is safer than plain SSH.
+- The result is safer than plain SSH on the one measured point: the job object capped the
+  Exhaust job's processes and memory where the baseline capped neither (Part 4). Elsewhere the
+  two are much the same.
 - The security review found flaws by reading the code (two high in the service, one high in the
-  launcher, others lower). None was run or fixed. "Kept the secrets away" means only what was
-  tried.
+  launcher, others lower). S1 and S2 are fixed in the code and unit-tested, though neither test
+  forces the real case; the rest were not run or fixed. "Kept the secrets away" means only what
+  was tried.
 
 ## Alternatives considered
 
@@ -88,7 +97,7 @@ The weak points:
 | Build the first design as it is | The least work, and it runs on an ordinary PC. | Code a job started outlived the job, and the next job would share its account. This breaks the contract. |
 | Stop | No service to secure and maintain. | The actions work and the account split held in what was tried. For the leftovers there is a candidate answer, a reset, not yet designed or costed. The fooled screenshot, the review findings and loopback reach stay open. |
 | A new account per job | No shared account between jobs, on a machine that keeps its state. | Not tried. It does not by itself end an earlier account's processes or remove its tasks (inferred), and places any user can write to stay shared (not tested). |
-| `sweep` or `logoff` after each job | Cheap, and no reset. | Not run against the hostile game. They end processes only. A code review found gaps in both. |
+| `sweep` or `logoff` after each job | Cheap, and no reset. | Run against the hostile game (Part 4): they end the job's processes and remove the job and scratch folders, but the marker file and the scheduled task stay, so a reset is still recommended. A code review found gaps in both. |
 
 ## Consequences
 
@@ -120,13 +129,20 @@ Harder, and risks:
 
 To measure before anyone relies on this for untrusted code:
 
-1. The same attacks over plain SSH. This comes first.
+Measured since this ADR was written (the spike README, Parts 3 and 4):
+
+1. The same attacks over plain SSH.
 2. Leave traces and Exhaust.
-3. Survive with `sweep`, `logoff` and, if wanted, a new account per job.
-4. The review findings, run and then fixed.
-5. A reset between jobs: its cost, and that a job cannot prevent or survive it.
-6. Privilege escalation through Windows or driver flaws, which the spike did not test.
-7. The service fetching a commit by itself. The spike sent a bundle in and did not test a fetch,
+3. Survive with `sweep` and `logoff`.
+4. The review findings S1 and S2, fixed and unit-tested.
+
+Still to measure:
+
+1. Survive with a new account per job.
+2. The remaining review findings, run and then fixed.
+3. A reset between jobs: its cost, and that a job cannot prevent or survive it.
+4. Privilege escalation through Windows or driver flaws, which the spike did not test.
+5. The service fetching a commit by itself. The spike sent a bundle in and did not test a fetch,
    for example through a proxy that needs a credential the job cannot read.
 
 ## Open questions
