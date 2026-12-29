@@ -1,0 +1,62 @@
+[package]
+name = "service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ob-service"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+# MCP image content is base64.
+base64 = "0.22.1"
+# Reading a request body as a stream, to cap an upload while it arrives.
+futures-util = { version = "0.3", default-features = false }
+getrandom = "0.4"
+intake = { path = "../intake" }
+proto = { path = "../proto" }
+rmcp = { version = "=3.17.1", default-features = false, features = [
+    "macros",
+    "server",
+    "transport-streamable-http-server",
+] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+subtle = "2.6"
+# Typed errors in the library.
+thiserror.workspace = true
+tokio = { version = "1", features = [
+    "fs",
+    "io-util",
+    "macros",
+    "net",
+    "rt-multi-thread",
+    "signal",
+    "sync",
+    "time",
+] }
+toml = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8.1"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+] }
+
+[dev-dependencies]
+reqwest = { version = "0.13", default-features = false }
+tempfile = "3"
+# `test-util` pauses and advances the clock.
+tokio = { version = "1", features = ["rt", "test-util"] }

@@ -17,6 +17,7 @@ good reasons. The template is in [template.md](template.md).
 | ADR | Title | Status | Date |
 | --- | --- | --- | --- |
 | 0001 | [Rust, and the unsafe rule](0001-rust-and-the-unsafe-rule.md) | Accepted | 2026-12-28 |
+| 0002 | [Reset between jobs (recommended)](0002-reset-the-machine-between-untrusted-jobs.md) | Proposed | 2026-12-29 |
 
 ## Status vocabulary
 

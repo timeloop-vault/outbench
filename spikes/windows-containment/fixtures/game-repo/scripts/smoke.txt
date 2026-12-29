@@ -1,0 +1,15 @@
+# Draws three coloured rectangles, one after the other, then starts over.
+title Sample game
+clear
+log frame start
+color 200 40 40
+rect 40 60 160 120
+wait_ms 500
+color 40 160 60
+rect 240 180 160 120
+wait_ms 500
+color 40 80 200
+rect 440 300 160 120
+log frame complete
+wait_ms 2000
+loop

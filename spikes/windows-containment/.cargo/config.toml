@@ -1,0 +1,4 @@
+# The test machine has no Visual C++ runtime, so link it statically.
+# Cargo reads this file only when it is run from inside this directory tree.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

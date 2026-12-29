@@ -1,6 +1,8 @@
 # outbench
 
-> **Status: an early idea. There is no service code yet**, only this description, the project's rules and a placeholder crate. Everything below may change.
+> **Status: an early idea. There is no product code yet**, only this description, the project's
+> rules, a placeholder crate and a [throwaway spike](spikes/windows-containment/README.md).
+> Everything below may change.
 
 Outbench will be a small service that runs on a development machine and offers **named actions**.
 The machine's operator sets them up, for example `build`, `run_game`, `screenshot`, `send_input`

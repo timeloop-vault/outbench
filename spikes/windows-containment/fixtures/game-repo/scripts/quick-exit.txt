@@ -1,0 +1,7 @@
+# Draws once, logs and ends with exit code 7.
+title Sample game, quick exit
+color 40 80 200
+rect 220 160 200 160
+log drawn
+wait_ms 500
+exit 7

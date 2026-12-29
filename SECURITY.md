@@ -21,7 +21,7 @@ Please include:
 
 There are no releases yet. Only the latest `main` is supported. Fixes land on `main`.
 
-There is no service code yet. Design flaws in the contract in the [README](README.md) and in the
+There is no product code yet. Design flaws in the contract in the [README](README.md) and in the
 [ADRs](docs/adr/README.md) are welcome.
 
 ## In scope

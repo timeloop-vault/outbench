@@ -7,8 +7,8 @@ you start.
 
 Outbench will be a small service that runs on a development machine and offers named actions, set
 up by the machine's operator, to a caller somewhere else: a coding agent over MCP, or a workflow
-step over HTTP. No action accepts a shell command. The repo is early: there is no service code
-yet, only a placeholder binary crate, the project setup and these rules.
+step over HTTP. No action accepts a shell command. The repo is early: there is no product code
+yet, only a placeholder binary crate, a throwaway spike, the project setup and these rules.
 
 - What it is: [README.md](README.md). Decisions: [docs/adr/README.md](docs/adr/README.md).
 - How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilities:
@@ -22,7 +22,7 @@ Cargo.toml  rustfmt.toml  justfile  .gitleaks.toml
 .githooks/                pre-commit and pre-push hooks
 crates/outbench/          binary crate `outbench`; a placeholder, no service code
 docs/adr/                 README.md (index), template.md, NNNN-title.md
-spikes/<name>/            throwaway code; none yet
+spikes/<name>/            throwaway code
 ```
 
 ## Build, test, lint
@@ -215,7 +215,8 @@ in every section and add it to the index.
 
 ## Spikes
 
-Spikes answer open questions with throwaway code. There are none yet.
+Spikes answer open questions with throwaway code. The first is
+[windows-containment](spikes/windows-containment/README.md).
 
 - A spike lives in `spikes/<name>/` and ends with a proposed ADR that records what it found.
 - It is exempt from the testing expectations, not from the security rules.
