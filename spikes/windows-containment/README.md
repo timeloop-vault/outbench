@@ -1,7 +1,7 @@
 # Spike: contain a hostile game on Windows
 
 Throwaway code for [issue #3](https://github.com/timeloop-vault/outbench/issues/3). It is not the
-product, and `crates/` never imports it. The proposed decision is in
+product, and `crates/` never imports it. The decision is in
 [ADR 0002](../../docs/adr/0002-reset-the-machine-between-untrusted-jobs.md).
 
 ## Question and short answer
@@ -115,8 +115,7 @@ since a baseline taken before the job. The hostile runs used `none` only.
 - The project owner confirmed a review of the hostile program. The spike holds no review record.
 
 After the last hostile run, the VM was reset to the snapshot. No hostile code has run since. The
-VM stays until this write-up is accepted and is then **deleted**, as the owner decided. That
-removes the disk and both snapshots and cannot be undone.
+VM has **not** been deleted yet: the owner keeps it for the tests that were not run.
 
 Anything seen **inside** the VM after hostile code ran is "as seen from inside" and could be faked.
 

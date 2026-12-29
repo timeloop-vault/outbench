@@ -1,6 +1,6 @@
 # 0002. Reset between jobs (recommended)
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-29
 
 ## Context
