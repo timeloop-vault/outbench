@@ -115,7 +115,9 @@ impl Jobs {
             // The unpacked pack files can be read-only. The job cannot write to this folder.
             platform::clear_readonly(&work);
             for folder in [work, scratch] {
-                // Does not follow links out of the folder.
+                // The job can turn its folder into a link to elsewhere. `remove_dir_all`
+                // removes a link or other reparse point itself and never follows it, so
+                // the target's contents are left alone. See the note in `leftovers.rs`.
                 note(&mut cleanup, &folder, fs::remove_dir_all(&folder));
             }
             note(&mut cleanup, &bundle, fs::remove_file(&bundle));

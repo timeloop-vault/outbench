@@ -1,8 +1,9 @@
 //! The one job: none, being checked out, running, or ended.
 //!
 //! One async lock holds the state, and also stays held while the launcher is called and while a
-//! job is ended. So two callers cannot end a job twice, and nothing reads a folder that is being
-//! deleted. It is not held during the checkout.
+//! job is ended. So two callers cannot end a job twice. It is not held during the checkout, nor
+//! while the job's log is read: the job can hold that log in a way that blocks the read, and a
+//! blocked read must hold up its own call only, never the service.
 
 mod end;
 mod files;

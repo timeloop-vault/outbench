@@ -12,7 +12,7 @@ use common::Env;
 use jobs::{Repo, assert_gone, start};
 use proto::JobId;
 use service::Service;
-use service::job::JobError;
+use service::job::{JobError, StateName};
 
 struct Running {
     env: Env,
@@ -116,4 +116,16 @@ async fn after_the_end_it_says_that_the_folder_is_gone() {
     assert_gone(&run.env, &run.job, &run.repo.commit);
     let gone = run.service.jobs.read_log(None).await;
     assert!(matches!(gone, Err(JobError::Ended)), "{gone:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_stop_runs_while_the_log_is_being_read() {
+    // The job can hold its log so that the read blocks. The read must not hold the state
+    // lock, so the stop goes ahead while the read is under way, and the read still ends,
+    // with the log or empty once the folder is gone.
+    let run = running().await;
+    fs::write(&run.log, b"0123456789").unwrap();
+    let (read, stopped) = tokio::join!(run.service.jobs.read_log(None), run.service.jobs.stop(),);
+    assert!(read.is_ok(), "{read:?}");
+    assert_eq!(stopped.unwrap().state, StateName::Ended);
 }

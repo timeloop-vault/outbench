@@ -115,6 +115,39 @@ async fn stop_ends_the_job_deletes_it_and_keeps_the_record() {
     assert_ne!(next.job_id, started.job_id);
 }
 
+#[cfg(unix)]
+#[tokio::test(start_paused = true)]
+async fn a_job_scratch_turned_into_a_link_is_removed_itself() {
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    let env = Env::new();
+    let service = env.service();
+    let repo = Repo::new();
+    let started = start(&env, &service, &repo).await;
+
+    // The job turns its scratch folder into a link to a folder of its own, with contents.
+    let scratch = env.config.scratch_root.join(started.job_id.as_str());
+    let target = env.config.shots_dir.with_file_name("target");
+    fs::create_dir(&target).unwrap();
+    let kept = target.join("kept");
+    fs::write(&kept, b"keep me").unwrap();
+    fs::remove_dir_all(&scratch).unwrap();
+    symlink(&target, &scratch).unwrap();
+
+    let report = service.jobs.stop().await.unwrap();
+    assert_eq!(report.state, StateName::Ended);
+    assert_eq!(report.cleanup.as_ref().unwrap().not_deleted, []);
+
+    // The link is removed itself; the target and its contents are left alone.
+    assert!(
+        fs::symlink_metadata(&scratch).is_err(),
+        "the link is still there"
+    );
+    assert_eq!(fs::read(&kept).unwrap(), b"keep me");
+    assert_gone(&env, &started.job_id, &repo.commit);
+}
+
 async fn assert_refused_bundle(env: &Env, service: &Arc<Service>, commit: &CommitId) {
     let refused = service.jobs.run_game(commit.clone(), script()).await;
     assert!(matches!(refused, Err(JobError::Bundle(_))), "{refused:?}");

@@ -117,13 +117,17 @@ impl Jobs {
     ///
     /// When no job is running or the log cannot be read.
     pub async fn read_log(&self, max_bytes: Option<u64>) -> Result<LogTail, JobError> {
-        let state = self.enter().await;
-        let id = match &*state {
-            State::Idle => return Err(JobError::NoJob),
-            State::Starting(_) => return Err(JobError::Starting),
-            State::Ended(_) => return Err(JobError::Ended),
-            State::Running(live) => live.head.id.clone(),
+        let id = {
+            let state = self.enter().await;
+            match &*state {
+                State::Idle => return Err(JobError::NoJob),
+                State::Starting(_) => return Err(JobError::Starting),
+                State::Ended(_) => return Err(JobError::Ended),
+                State::Running(live) => live.head.id.clone(),
+            }
         };
+        // The job can hold its own log so that this read blocks. The state lock is dropped
+        // above, so a blocked read holds up this call only, and never the rest of the service.
         let path = self.config.scratch_root.join(id.as_str()).join("game.log");
         let max = max_bytes.unwrap_or(DEFAULT_LOG_BYTES).min(MAX_LOG_BYTES);
         let read = tokio::task::spawn_blocking(move || tail(&path, max))

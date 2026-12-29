@@ -212,8 +212,9 @@ services and logging in.
 
 ### Found by reading the code, not run
 
-A security review read the code before the hostile runs. None of these was run as described, and
-**none is fixed**.
+A security review read the code before the hostile runs. None of these was run as described.
+S1 and S2 are fixed in the code, though the fix was not exercised by a hostile run; the rest are
+not fixed.
 
 | ID | Severity | Finding |
 | --- | --- | --- |
@@ -290,6 +291,7 @@ hostile game really left things running.
 - Run the plain-SSH baseline first. It is the question the spike was for.
 - Compare disks after every hostile run, and keep each run's evidence.
 - Check every probe's target path before the run, and stop the service to test its port.
-- Fix S1 and S2 before running Exhaust and Leave traces, or expect them to break the service.
+- S1 and S2 are fixed in the code, but the fix was not exercised by a hostile run. Check them
+  again before running Exhaust and Leave traces.
 - Keep a review record of the hostile program.
 - Decide who runs the hostile steps with the chance of a tool's safety filter in mind.
